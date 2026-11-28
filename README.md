@@ -4,7 +4,7 @@ Validate and parse identifiers used in the Gulf: Emirates ID, UAE TRN, Saudi
 National ID and Iqama, Saudi VAT numbers, Kuwait Civil ID, Qatar ID and Gulf
 IBANs.
 
-Pure Python, no dependencies, Python 3.9+.
+Pure Python, no dependencies, Python 3.10+.
 
 ```python
 from gulfid.ae import emirates_id

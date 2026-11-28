@@ -7,7 +7,7 @@ name = "gulfid"
 dynamic = ["version"]
 description = "Validate and parse Gulf-region identifiers: Emirates ID, UAE TRN, Saudi ID and VAT, Kuwait Civil ID, Qatar QID and Gulf IBANs."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Ibrahim Shaikh" }]
@@ -28,11 +28,11 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Python Modules",
     "Typing :: Typed",
 ]
