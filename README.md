@@ -1,58 +1,49 @@
 # gulfid
 
-Validate and parse identifiers used in the Gulf: Emirates ID, UAE TRN, Saudi
-National ID and Iqama, Saudi VAT numbers, Kuwait Civil ID, Qatar ID and Gulf
-IBANs.
+Validators for ID numbers used in the Gulf: Emirates ID, UAE TRN, Saudi
+ID/Iqama, Saudi VAT, Kuwait Civil ID, Qatar ID, and GCC IBANs.
 
-Pure Python, no dependencies, Python 3.10+.
+No dependencies. Python 3.10+.
 
 ```python
 from gulfid.ae import emirates_id
 
 emirates_id.is_valid("784-1980-1234567-8")   # True
-emirates_id.validate("784-1980-1234567-8")   # "784198012345678"
-emirates_id.format("784198012345678")        # "784-1980-1234567-8"
+emirates_id.validate("784-1980-1234567-8")   # '784198012345678'
+emirates_id.format("784198012345678")        # '784-1980-1234567-8'
 ```
 
-## Why
-
-General-purpose libraries such as
-[python-stdnum](https://github.com/arthurdejong/python-stdnum) cover a long
-list of countries, but not the national IDs and tax numbers of the UAE, Saudi
-Arabia, Kuwait or Qatar. Teams building sign-up forms, KYC flows and data
-pipelines in the region end up copying the same regular expressions between
-projects. This package puts those rules in one tested place.
-
 ## Install
-
-Not on PyPI yet. Install from GitHub:
 
 ```
 pip install git+https://github.com/thechamps06-code/gulfid.git
 ```
 
-## What is supported
+## Supported
 
-| Module | Identifier | What is checked |
+| Module | Identifier | Checks |
 | --- | --- | --- |
-| `gulfid.ae.emirates_id` | Emirates ID | 15 digits, `784` prefix, Luhn check digit |
-| `gulfid.ae.trn` | UAE Tax Registration Number | 15 digits, starts with `1`, ends with `03` |
-| `gulfid.sa.national_id` | Saudi National ID and Iqama | 10 digits, starts with `1` or `2`, Luhn check digit |
+| `gulfid.ae.emirates_id` | Emirates ID | 15 digits, `784` prefix, Luhn |
+| `gulfid.ae.trn` | UAE TRN | 15 digits, starts `1`, ends `03` |
+| `gulfid.sa.national_id` | Saudi National ID / Iqama | 10 digits, starts `1` or `2`, Luhn |
 | `gulfid.sa.vat` | Saudi VAT number | 15 digits, starts and ends with `3` |
-| `gulfid.kw.civil_id` | Kuwait Civil ID | 12 digits, real birth date, mod-11 check digit |
+| `gulfid.kw.civil_id` | Kuwait Civil ID | 12 digits, birth date, mod 11 |
 | `gulfid.qa.qid` | Qatar ID | 11 digits, century digit, nationality code |
-| `gulfid.iban` | IBAN for AE, SA, KW, QA, BH, OM | Country length and layout, mod-97 check digits |
+| `gulfid.iban` | IBAN (AE, SA, KW, QA, BH, OM) | length, layout, mod 97 |
 
-## Usage
+## API
 
-Every module has the same four functions:
+Every module has the same functions:
 
-- `validate(number)` returns the compact number, or raises an error.
-- `is_valid(number)` returns `True` or `False` and never raises.
-- `compact(number)` strips spaces and separators.
-- `format(number)` returns the number the way it is usually printed.
+- `validate(number)` - returns the compact number or raises
+- `is_valid(number)` - returns a bool, never raises
+- `compact(number)` - strips spaces and separators
+- `format(number)` - the usual printed form
 
-Input may contain spaces, hyphens, and Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`).
+Spaces, hyphens and Arabic-Indic digits (`٠١٢٣٤٥٦٧٨٩`) are accepted as input.
+Numbers must be strings. Ints are rejected because they drop leading zeros.
+
+Some modules have extras:
 
 ```python
 from gulfid import iban
@@ -60,74 +51,70 @@ from gulfid.kw import civil_id
 from gulfid.qa import qid
 from gulfid.sa import national_id
 
-national_id.kind("2123456788")            # "resident"
-civil_id.birth_date("297010512341")       # datetime.date(1997, 1, 5)
-qid.parse("28463400123")                  # QID(birth_year=1984, nationality_code='634', sequence='00123')
-iban.bank_code("KW81CBKU0000000000001234560101")   # "CBKU"
-iban.format("SA0380000000608010167519")   # "SA03 8000 0000 6080 1016 7519"
+national_id.kind("2123456788")        # 'resident'
+civil_id.birth_date("297010512341")   # datetime.date(1997, 1, 5)
+qid.parse("28463400123")              # QID(birth_year=1984, nationality_code='634', sequence='00123')
+iban.bank_code("KW81CBKU0000000000001234560101")   # 'CBKU'
+iban.format("SA0380000000608010167519")            # 'SA03 8000 0000 6080 1016 7519'
 ```
 
-Errors tell you what went wrong:
+Errors are all subclasses of `gulfid.ValidationError` (a `ValueError`):
+`InvalidFormat`, `InvalidLength`, `InvalidChecksum`, `InvalidComponent`.
 
 ```python
-from gulfid import InvalidChecksum, ValidationError
+from gulfid import InvalidChecksum
 from gulfid.ae import emirates_id
 
 try:
     emirates_id.validate("784-1980-1234567-9")
 except InvalidChecksum:
-    print("Typo somewhere in the number")
-except ValidationError as error:
-    print(error)
+    ...
 ```
 
-All errors derive from `ValidationError`, which is a `ValueError`:
-`InvalidFormat`, `InvalidLength`, `InvalidChecksum` and `InvalidComponent`.
-
-To find out what an unknown value could be:
+`gulfid.identify(value)` returns the names of every type a value validates as:
 
 ```python
 import gulfid
 
-gulfid.identify("AE07 0331 2345 6789 0123 456")   # ["iban"]
+gulfid.identify("AE07 0331 2345 6789 0123 456")   # ['iban']
 ```
 
-## Limits you should know about
+## Caveats
 
-- **Well formed is not the same as real.** A number that passes was typed
-  plausibly. It may never have been issued. Only the issuing authority can
-  confirm that.
-- **Emirates ID check digit.** No official specification is public. Luhn is
-  what Microsoft Purview and most validators use, but there are isolated
-  reports of genuine cards that fail it. Pass `checksum=False` if rejecting a
-  real card is worse for you than accepting a typo.
-- **Emirates ID year.** The four digits after `784` are usually the birth
-  year, but the authority has said they do not always match.
-- **UAE TRN, Saudi VAT and Qatar ID have no public check digit.** Those
-  modules check the layout only.
-- **Phone numbers are out of scope.** Use
-  [phonenumbers](https://github.com/daviddrysdale/python-phonenumbers), which
-  already handles every Gulf country well.
+- Valid means well formed. It says nothing about whether the number was
+  ever issued.
+- Emirates ID: there is no public spec for the check digit. Luhn is what
+  Microsoft Purview and most other validators use, but there are a few
+  reports of real cards failing it. Use `checksum=False` to skip it.
+- Emirates ID: the 4 digits after `784` are usually the birth year, not
+  always.
+- UAE TRN, Saudi VAT and Qatar ID have no public check digit, so only the
+  layout is checked.
 
-## Sources
+## Not included
 
-- Emirates ID: [Microsoft Purview definition](https://learn.microsoft.com/en-in/purview/sit-defn-uae-identity-card-number),
+- Phone numbers. Use [phonenumbers](https://github.com/daviddrysdale/python-phonenumbers).
+- IBANs outside the GCC. Use [schwifty](https://github.com/mdomke/schwifty)
+  or [python-stdnum](https://github.com/arthurdejong/python-stdnum).
+- Bahrain CPR and Oman civil numbers. I couldn't find a public spec for
+  either. PRs welcome if you have one.
+
+## References
+
+- Emirates ID: [Microsoft Purview](https://learn.microsoft.com/en-in/purview/sit-defn-uae-identity-card-number),
   [Gulf News on the year digits](https://gulfnews.com/amp/story/uae%2Fgovernment%2Fid-number-may-not-be-amended-eida-says-1.1654705),
-  [report of cards failing Luhn](https://gist.github.com/geordee/e51d111426de675c0c0f8503c2003047)
+  [cards failing Luhn](https://gist.github.com/geordee/e51d111426de675c0c0f8503c2003047)
 - UAE TRN: [PINT AE rule IBR-132-AE](https://docs.peppol.eu/poac/ae/v1.0.3/pint-ae/trn-invoice/rule/ibr-132-ae)
-- Saudi VAT: [Tally Solutions guide](https://tallysolutions.com/mena/saudi-vat/verify-vat-number-saudi-arabia/)
+- Saudi VAT: [Tally Solutions](https://tallysolutions.com/mena/saudi-vat/verify-vat-number-saudi-arabia/)
 - Kuwait Civil ID: [django-localflavor](https://django-localflavor.readthedocs.io/en/stable/localflavor/kw/)
-- Qatar ID: [Microsoft Purview definition](https://learn.microsoft.com/en-us/purview/sit-defn-qatari-id-card-number)
-- IBAN: SWIFT IBAN registry and ISO 13616
+- Qatar ID: [Microsoft Purview](https://learn.microsoft.com/en-us/purview/sit-defn-qatari-id-card-number)
+- IBAN: SWIFT IBAN registry, ISO 13616
 
 ## Contributing
 
-New identifiers are welcome, and each one is a small, self-contained change.
-Wanted: Bahrain CPR, Oman civil number, Saudi commercial registration, Kuwait
-and Bahrain tax numbers. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-Never put a real person's ID number in an issue, pull request or test.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Don't put real ID numbers in issues,
+PRs or tests.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT

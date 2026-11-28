@@ -1,53 +1,46 @@
-# Contributing to gulfid
+# Contributing
 
-Thanks for helping. Most contributions are one of two things: a new
-identifier, or a correction to an existing rule.
-
-## Set up
+## Setup
 
 ```
 git clone https://github.com/thechamps06-code/gulfid.git
 cd gulfid
 python -m venv .venv
-.venv\Scripts\activate        # on macOS or Linux: source .venv/bin/activate
+.venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
 ```
 
-`pytest` also runs the examples in the docstrings, so keep them correct.
+`pytest` runs the docstring examples too.
 
 ## Adding an identifier
 
-1. Create `src/gulfid/<country>/<name>.py`, where `<country>` is the
-   lower-case ISO 3166-1 alpha-2 code (`ae`, `sa`, `kw`, `qa`, `bh`, `om`).
-2. Expose the common API: `compact`, `validate`, `is_valid` and `format`.
-   Add `calc_check_digit` when there is a check digit, and `parse` or a
-   similar helper when the number encodes something useful.
-3. Start the module with a docstring that explains the layout, says plainly
-   what is and is not verified, and has a few doctest examples.
-4. Import it in the country's `__init__.py` and register it in `VALIDATORS`
-   in `src/gulfid/__init__.py`.
-5. Add tests for valid numbers, each kind of failure, and separators.
-6. Add a row to the table in `README.md` and a link under Sources.
+1. Add `src/gulfid/<country>/<name>.py`. `<country>` is the lower-case ISO
+   3166-1 alpha-2 code (`ae`, `sa`, `kw`, `qa`, `bh`, `om`).
+2. Implement `compact`, `validate`, `is_valid` and `format`. Add
+   `calc_check_digit` if there is a check digit.
+3. Write a module docstring covering the layout and what is and isn't
+   checked, with a couple of doctests.
+4. Import it in the country `__init__.py` and add it to `VALIDATORS` in
+   `src/gulfid/__init__.py`.
+5. Add tests: valid numbers, each failure case, separators.
+6. Add a row to the README table and a link under References.
 
-`src/gulfid/kw/civil_id.py` is a good module to copy from.
+`src/gulfid/kw/civil_id.py` is a good one to copy.
 
-## Rules for the rules
+## Ground rules
 
-- **Cite a public source** for every rule: an official specification, a
-  government page, or a well-maintained implementation. Link it in the pull
-  request and in the README.
-- **Do not guess a checksum.** If the algorithm is not public, check the
-  layout only and say so in the docstring. Rejecting a genuine number is a
-  worse bug than accepting a typo.
-- **Use synthetic test data only.** Never commit, paste or attach a real
-  person's ID number, including your own. Build examples by picking the
-  digits yourself and computing the check digit.
-- **No dependencies.** The package uses the standard library only.
+- Link a public source for every rule (official spec, government page, or a
+  well-maintained implementation).
+- Don't guess checksums. If the algorithm isn't public, check the layout
+  only and say so in the docstring. Rejecting a real number is worse than
+  accepting a typo.
+- Synthetic test data only. No real ID numbers anywhere, including your own.
+  Pick the digits and compute the check digit.
+- No runtime dependencies.
 
-## Reporting a wrong result
+## Bug reports
 
-Open an issue describing the identifier type and which rule misfired. Do not
-include the real number. Describe it instead, for example "a genuine Kuwait
-Civil ID starting with 3 and a birth date in 2004 is rejected as an invalid
-checksum".
+Say which identifier and which rule misfired. Don't paste the real number,
+describe it instead (e.g. "Kuwait Civil ID, starts with 3, born 2004,
+rejected with InvalidChecksum").
